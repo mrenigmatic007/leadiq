@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LeadIQ — Property Lead Qualifier</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #F7F4EE;
+    --ink: #1A1814;
+    --muted: #7A7568;
+    --gold: #C9A84C;
+    --gold-light: #F0E4C0;
+    --warm: #E8E2D5;
+    --red: #C0392B;
+    --green: #2E7D52;
+    --green-light: #D4EDE0;
+    --red-light: #F5DEDD;
+    --amber: #D4860A;
+    --amber-light: #FAF0D7;
+    --border: rgba(26,24,20,0.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+  header {
+    padding: 28px 40px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    letter-spacing: -0.3px;
+  }
+  header span {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    min-height: calc(100vh - 73px);
+  }
+  .left-panel {
+    border-right: 1px solid var(--border);
+    padding: 32px 32px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .right-panel {
+    padding: 32px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .panel-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+  .field-group { display: flex; flex-direction: column; gap: 6px; }
+  label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+  input, select, textarea {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--ink);
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    transition: border-color 0.15s;
+    outline: none;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(201,168,76,0.12);
+  }
+  textarea { resize: vertical; min-height: 100px; line-height: 1.6; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 13px 24px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.02em;
+  }
+  .btn-primary {
+    background: var(--ink);
+    color: var(--cream);
+    width: 100%;
+  }
+  .btn-primary:hover { background: #2d2a24; transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { background: #b0aa9e; cursor: not-allowed; transform: none; }
+  .btn-secondary {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    padding: 8px 16px;
+  }
+  .btn-secondary:hover { background: var(--warm); color: var(--ink); }
+
+  /* Score card */
+  .score-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    display: none;
+  }
+  .score-card.visible { display: block; }
+  .score-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .score-number {
+    font-family: 'DM Serif Display', serif;
+    font-size: 52px;
+    line-height: 1;
+    letter-spacing: -2px;
+  }
+  .score-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+  .score-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 30px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .badge-hot { background: var(--green-light); color: var(--green); }
+  .badge-warm { background: var(--amber-light); color: var(--amber); }
+  .badge-cold { background: var(--red-light); color: var(--red); }
+  .score-bars { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+  .score-bar-row { display: flex; align-items: center; gap: 10px; }
+  .score-bar-label { font-size: 12px; color: var(--muted); width: 80px; flex-shrink: 0; }
+  .score-bar-track { flex: 1; height: 6px; background: var(--warm); border-radius: 3px; overflow: hidden; }
+  .score-bar-fill { height: 100%; border-radius: 3px; transition: width 0.8s cubic-bezier(0.16,1,0.3,1); }
+  .score-bar-val { font-size: 12px; font-weight: 600; width: 28px; text-align: right; }
+  .summary-text {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* Follow-up section */
+  .followup-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    display: none;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .followup-card.visible { display: flex; }
+  .tab-row {
+    display: flex;
+    gap: 4px;
+    background: var(--warm);
+    padding: 4px;
+    border-radius: 10px;
+    width: fit-content;
+  }
+  .tab {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 7px;
+    cursor: pointer;
+    color: var(--muted);
+    transition: all 0.15s;
+    border: none;
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .tab.active { background: white; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .message-box {
+    background: var(--cream);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    font-size: 13.5px;
+    line-height: 1.75;
+    color: var(--ink);
+    white-space: pre-wrap;
+    min-height: 160px;
+  }
+  .action-row { display: flex; gap: 8px; }
+  .copy-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: white;
+    cursor: pointer;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .copy-btn:hover { background: var(--warm); color: var(--ink); }
+  .copy-btn.copied { background: var(--green-light); color: var(--green); border-color: transparent; }
+
+  /* Loading */
+  .loading {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--muted);
+    padding: 20px 0;
+  }
+  .loading.visible { display: flex; }
+  .spinner {
+    width: 18px; height: 18px;
+    border: 2px solid var(--warm);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 13px;
+    opacity: 0.6;
+    padding: 60px 0;
+  }
+  .empty-icon {
+    font-size: 36px;
+    opacity: 0.4;
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .left-panel { border-right: none; border-bottom: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>LeadIQ</h1>
+  <span>Property Lead Qualifier</span>
+</header>
+
+<div class="layout">
+  <div class="left-panel">
+    <div>
+      <div class="panel-label">Lead details</div>
+
+      <div style="display: flex; flex-direction: column; gap: 14px;">
+        <div class="row2">
+          <div class="field-group">
+            <label>First name</label>
+            <input type="text" id="fname" placeholder="e.g. Sarah" />
+          </div>
+          <div class="field-group">
+            <label>Last name</label>
+            <input type="text" id="lname" placeholder="e.g. Tan" />
+          </div>
+        </div>
+
+        <div class="row2">
+          <div class="field-group">
+            <label>Intent</label>
+            <select id="intent">
+              <option value="">Select...</option>
+              <option>Buy</option>
+              <option>Rent</option>
+              <option>Sell</option>
+              <option>Invest</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label>Property type</label>
+            <select id="proptype">
+              <option value="">Select...</option>
+              <option>HDB</option>
+              <option>Condo</option>
+              <option>Landed</option>
+              <option>Commercial</option>
+              <option>Industrial</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row2">
+          <div class="field-group">
+            <label>Budget</label>
+            <select id="budget">
+              <option value="">Select...</option>
+              <option>Under $500k</option>
+              <option>$500k – $1M</option>
+              <option>$1M – $2M</option>
+              <option>$2M – $5M</option>
+              <option>Above $5M</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label>Timeline</label>
+            <select id="timeline">
+              <option value="">Select...</option>
+              <option>ASAP (within 1 month)</option>
+              <option>1 – 3 months</option>
+              <option>3 – 6 months</option>
+              <option>6 – 12 months</option>
+              <option>Just browsing</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label>Preferred districts / areas</label>
+          <input type="text" id="districts" placeholder="e.g. D9, D10, Orchard, Buona Vista" />
+        </div>
+
+        <div class="row2">
+          <div class="field-group">
+            <label>Financing</label>
+            <select id="financing">
+              <option value="">Select...</option>
+              <option>Cash buyer</option>
+              <option>Pre-approved loan</option>
+              <option>Needs financing</option>
+              <option>Unknown</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label>Source</label>
+            <select id="source">
+              <option value="">Select...</option>
+              <option>PropertyGuru</option>
+              <option>99.co</option>
+              <option>Facebook</option>
+              <option>Referral</option>
+              <option>Walk-in</option>
+              <option>Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label>Lead's message / notes</label>
+          <textarea id="notes" placeholder="Paste their enquiry message or add any notes about this lead…"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="analyseBtn" onclick="analyseLead()">
+      Analyse & draft follow-up →
+    </button>
+  </div>
+
+  <div class="right-panel">
+    <div id="emptyState" class="empty-state">
+      <div class="empty-icon">🏠</div>
+      <div>Fill in lead details and click analyse</div>
+    </div>
+
+    <div id="loading" class="loading">
+      <div class="spinner"></div>
+      <span id="loadingText">Qualifying lead…</span>
+    </div>
+
+    <div id="scoreCard" class="score-card">
+      <div class="panel-label">Lead score</div>
+      <div class="score-header">
+        <div>
+          <div class="score-number" id="scoreNum">—</div>
+          <div class="score-label" id="scoreLabel" style="color: var(--muted);">—</div>
+        </div>
+        <div class="score-badge" id="scoreBadge"></div>
+      </div>
+      <div class="score-bars" id="scoreBars"></div>
+      <div class="summary-text" id="scoreSummary"></div>
+    </div>
+
+    <div id="followupCard" class="followup-card">
+      <div class="panel-label">Follow-up messages</div>
+      <div class="tab-row" id="tabRow"></div>
+      <div class="message-box" id="messageBox"></div>
+      <div class="action-row">
+        <button class="copy-btn" id="copyBtn" onclick="copyMessage()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy message
+        </button>
+        <button class="copy-btn" onclick="regenerate()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.5"/></svg>
+          Regenerate
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentMessages = {};
+let activeTab = 'whatsapp';
+
+function getLeadData() {
+  return {
+    name: ((document.getElementById('fname').value || '') + ' ' + (document.getElementById('lname').value || '')).trim() || 'the lead',
+    intent: document.getElementById('intent').value,
+    proptype: document.getElementById('proptype').value,
+    budget: document.getElementById('budget').value,
+    timeline: document.getElementById('timeline').value,
+    districts: document.getElementById('districts').value,
+    financing: document.getElementById('financing').value,
+    source: document.getElementById('source').value,
+    notes: document.getElementById('notes').value
+  };
+}
+
+async function analyseLead() {
+  const data = getLeadData();
+  const btn = document.getElementById('analyseBtn');
+  const loading = document.getElementById('loading');
+  const emptyState = document.getElementById('emptyState');
+  const scoreCard = document.getElementById('scoreCard');
+  const followupCard = document.getElementById('followupCard');
+
+  emptyState.style.display = 'none';
+  scoreCard.classList.remove('visible');
+  followupCard.classList.remove('visible');
+  loading.classList.add('visible');
+  btn.disabled = true;
+
+  const loadingSteps = ['Qualifying lead…', 'Scoring signals…', 'Drafting messages…'];
+  let step = 0;
+  const loadingInterval = setInterval(() => {
+    step = (step + 1) % loadingSteps.length;
+    document.getElementById('loadingText').textContent = loadingSteps[step];
+  }, 1800);
+
+  const prompt = `You are an expert Singapore property agent assistant. Analyse this lead and respond ONLY with valid JSON, no markdown, no explanation.
+
+Lead data:
+- Name: ${data.name}
+- Intent: ${data.intent || 'unknown'}
+- Property type: ${data.proptype || 'unknown'}
+- Budget: ${data.budget || 'unknown'}
+- Timeline: ${data.timeline || 'unknown'}
+- Districts/areas: ${data.districts || 'not specified'}
+- Financing: ${data.financing || 'unknown'}
+- Lead source: ${data.source || 'unknown'}
+- Their message/notes: ${data.notes || 'none provided'}
+
+Return this exact JSON structure:
+{
+  "overallScore": <number 0-100>,
+  "tier": <"Hot" | "Warm" | "Cold">,
+  "dimensions": {
+    "urgency": <0-10>,
+    "budget": <0-10>,
+    "clarity": <0-10>,
+    "financing": <0-10>
+  },
+  "summary": "<2-3 sentence plain-English assessment of this lead's quality and recommended approach>",
+  "whatsapp": "<A warm, professional WhatsApp first-touch message to ${data.name}. Casual but professional tone, 3-5 sentences. Reference specific details they mentioned. Include a clear call to action. No emojis unless natural. Sign off as their property agent.>",
+  "email": "<Subject: [subject line here]\\n\\nA more formal email follow-up to ${data.name}. 4-6 sentences. Professional, personalised, references their specific needs, ends with a clear next step and calendar link placeholder [BOOKING_LINK].>",
+  "sms": "<A concise SMS follow-up under 160 characters. Friendly, personal, includes agent name placeholder [AGENT_NAME].>"
+}`;
+
+  try {
+    const response = await fetch('/api/analyse', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    const result = await response.json();
+    const text = result.content[0].text.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(text);
+
+    clearInterval(loadingInterval);
+    loading.classList.remove('visible');
+    btn.disabled = false;
+
+    renderScore(parsed);
+    renderFollowups(parsed, data.name);
+
+  } catch (err) {
+    clearInterval(loadingInterval);
+    loading.classList.remove('visible');
+    btn.disabled = false;
+    document.getElementById('loadingText').textContent = '';
+    emptyState.style.display = 'flex';
+    emptyState.querySelector('div:last-child').textContent = 'Something went wrong. Please try again.';
+    console.error(err);
+  }
+}
+
+function renderScore(data) {
+  const scoreCard = document.getElementById('scoreCard');
+  document.getElementById('scoreNum').textContent = data.overallScore;
+
+  const tierConfig = {
+    Hot: { label: 'Hot lead', badgeClass: 'badge-hot', dot: '●', color: '#2E7D52' },
+    Warm: { label: 'Warm lead', badgeClass: 'badge-warm', dot: '●', color: '#D4860A' },
+    Cold: { label: 'Cold lead', badgeClass: 'badge-cold', dot: '●', color: '#C0392B' }
+  };
+  const tier = tierConfig[data.tier] || tierConfig.Warm;
+  document.getElementById('scoreLabel').textContent = tier.label;
+  document.getElementById('scoreLabel').style.color = tier.color;
+
+  const badge = document.getElementById('scoreBadge');
+  badge.className = 'score-badge ' + tier.badgeClass;
+  badge.textContent = data.tier;
+
+  const bars = document.getElementById('scoreBars');
+  const dims = data.dimensions;
+  const barColors = { urgency: '#C9A84C', budget: '#2E7D52', clarity: '#4A90D9', financing: '#9B6BD4' };
+  bars.innerHTML = Object.entries(dims).map(([key, val]) => `
+    <div class="score-bar-row">
+      <div class="score-bar-label">${key.charAt(0).toUpperCase() + key.slice(1)}</div>
+      <div class="score-bar-track">
+        <div class="score-bar-fill" style="width: ${val * 10}%; background: ${barColors[key] || '#C9A84C'};"></div>
+      </div>
+      <div class="score-bar-val">${val}/10</div>
+    </div>
+  `).join('');
+
+  document.getElementById('scoreSummary').textContent = data.summary;
+  scoreCard.classList.add('visible');
+}
+
+function renderFollowups(data, name) {
+  const followupCard = document.getElementById('followupCard');
+  currentMessages = {
+    whatsapp: data.whatsapp,
+    email: data.email,
+    sms: data.sms
+  };
+
+  const tabs = [
+    { id: 'whatsapp', label: 'WhatsApp' },
+    { id: 'email', label: 'Email' },
+    { id: 'sms', label: 'SMS' }
+  ];
+
+  const tabRow = document.getElementById('tabRow');
+  tabRow.innerHTML = tabs.map(t => `
+    <button class="tab ${t.id === 'whatsapp' ? 'active' : ''}" onclick="switchTab('${t.id}', this)">${t.label}</button>
+  `).join('');
+
+  activeTab = 'whatsapp';
+  document.getElementById('messageBox').textContent = currentMessages.whatsapp;
+  followupCard.classList.add('visible');
+}
+
+function switchTab(tabId, el) {
+  activeTab = tabId;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('messageBox').textContent = currentMessages[tabId] || '';
+  const copyBtn = document.getElementById('copyBtn');
+  copyBtn.classList.remove('copied');
+  copyBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy message`;
+}
+
+function copyMessage() {
+  const text = currentMessages[activeTab] || '';
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.classList.add('copied');
+    btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 12 4 10"/></svg> Copied!`;
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy message`;
+    }, 2000);
+  });
+}
+
+function regenerate() {
+  analyseLead();
+}
+</script>
+</body>
+</html>
